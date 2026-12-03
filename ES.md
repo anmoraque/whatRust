@@ -69,3 +69,25 @@ El actualizador integrado de whatRust consulta el repo de upstream
 actualizaciones oficiales seguirían avisando pero no incluirían el parche ES:
 hay que reconstruir el fork con la versión nueva (o apuntar un script propio a
 las releases de este repo).
+
+## GStreamer y el stack del sistema (Arch)
+
+El AppImage se compila en Ubuntu 22.04 y arrastra WebKitGTK y el **core de
+GStreamer 1.20**, pero no sus plugins. En distros con plugins más nuevos (Arch
+usa 1.28) el core viejo los rechaza: WebKit se queda sin `playbin`/`opusdec` y
+el `WebKitWebProcess` aborta al reproducir una nota de voz.
+
+El workflow empaqueta ahora los plugins 1.20 del runner con
+`scripts/bundle-gst-libs.sh`, así que el AppImage funciona tal cual. Aun así, en
+Arch es mejor usar el stack nativo (WebKitGTK 2.54 + GStreamer 1.28 + ffmpeg),
+que además trae decoders H.264/AAC. Para eso existe
+`~/.local/bin/whatrust-systemize`, que el actualizador aplica tras extraer:
+borra del bundle toda librería cuyo SONAME ya esté en `/usr/lib` y elimina los
+plugins 1.20 y su hook.
+
+Requisitos en el sistema: `webkit2gtk-4.1`, `gstreamer`, `gst-plugins-base`,
+`gst-plugins-good` y `gst-libav` (H.264/AAC). Rollback al bundle autocontenido:
+
+```fish
+WHATRUST_BUNDLED=1 whatrust-update --force
+```
