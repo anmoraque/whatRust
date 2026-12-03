@@ -95,3 +95,31 @@ Requisitos en el sistema: `webkit2gtk-4.1`, `gstreamer`, `gst-plugins-base`,
 ```fish
 WHATRUST_BUNDLED=1 whatrust-update --force
 ```
+
+## Actualización automática desde upstream
+
+`~/.local/bin/whatrust-fork-update` (timer de usuario `whatrust-fork-update.timer`,
+diario sobre las 03:30 con hasta 45 min de retardo) hace todo el ciclo:
+
+1. Consulta la última release **estable** de `karem505/whatRust`.
+2. Si la rama `es` ya la incluye, termina sin tocar nada.
+3. Si no: rebasa `es` sobre ese tag, pasa los tests JS y publica la rama
+   (`git push --force-with-lease fork es`). Si algo falla, `es` se restaura.
+4. Crea y empuja `es-vX.Y.Z` y espera al workflow `build-es-appimage.yml`.
+5. Cuando la release está publicada, llama a `whatrust-update` para instalarla.
+
+La rama anterior al rebase queda como `es-pre-update` (red de seguridad local).
+Cualquier fallo deja aviso de escritorio y log en
+`~/.local/state/whatrust-fork-update/last.log`. Los fallos que requieren
+intervención manual dejan un marcador `blocked-es-vX.Y.Z` para no repetir el
+aviso cada día; se borra solo cuando la release acaba publicada, o a mano para
+forzar un reintento.
+
+Uso manual:
+
+```fish
+whatrust-fork-update --check        # solo informa (no rebasa ni publica)
+whatrust-fork-update                # ciclo completo
+whatrust-fork-update --no-install   # compila y publica, sin instalar
+systemctl --user start whatrust-fork-update.service   # lanzarlo ya
+```
