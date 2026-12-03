@@ -4,7 +4,33 @@
   if (window.__whatrustPrivacy) return;
   var KEY = "whatrust.privacy.v2", STYLE_ID = "__whatrust_privacy_style";
   // Interface language, injected by Rust (window.__WR_LANG) before page load.
-  function L(pt, en) { return window.__WR_LANG === "en" ? en : pt; }
+  // Spanish strings for the scripts injected into WhatsApp Web. The
+  // settings UI and the native Rust strings are already translated in
+  // settings-ui/i18n.js and src-tauri/src/i18n.rs.
+  var ES = {
+    "após": "después de",
+    "Campo de texto": "Campo de texto",
+    "Desfocar tudo quando ocioso": "Desenfocar todo al estar inactivo",
+    "Desfoque": "Desenfoque",
+    "Desfoque de privacidade": "Desenfoque de privacidad",
+    "Fotos de perfil": "Fotos de perfil",
+    "Galeria de mídia": "Galería de multimedia",
+    "Intensidade do desfoque": "Intensidad del desenfoque",
+    "Intensidade do desfoque: ": "Intensidad del desenfoque: ",
+    "Mostrar tudo com o mouse sobre a janela": "Mostrar todo al pasar el ratón por la ventana",
+    "Nomes de grupos e contatos": "Nombres de grupos y contactos",
+    "Nova mensagem": "Mensaje nuevo",
+    "O que desfocar": "Qué desenfocar",
+    "Ocultar conteúdo das notificações": "Ocultar el contenido de las notificaciones",
+    "Prévia das últimas mensagens": "Vista previa de los últimos mensajes",
+    "Prévia de mídia": "Vista previa de multimedia",
+    "Sem animação": "Sin retardo de transición",
+    "Todas as mensagens da conversa": "Todos los mensajes de la conversación",
+  };
+  function L(pt, en) {
+    if (window.__WR_LANG === "es") return Object.prototype.hasOwnProperty.call(ES, pt) ? ES[pt] : en;
+    return window.__WR_LANG === "en" ? en : pt;
+  }
 
   // Selectors are best-effort against WhatsApp Web's current DOM; adjust here.
   // WhatsApp dropped most data-testid hooks, so each group also lists the

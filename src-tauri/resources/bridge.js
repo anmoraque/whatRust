@@ -2,7 +2,26 @@
   "use strict";
   if (window.location.origin !== "https://web.whatsapp.com") return;
   // Interface language, injected by Rust and re-set live on a language change.
-  function L(pt, en) { return window.__WR_LANG === "en" ? en : pt; }
+  // Spanish strings for the scripts injected into WhatsApp Web. The
+  // settings UI and the native Rust strings are already translated in
+  // settings-ui/i18n.js and src-tauri/src/i18n.rs.
+  var ES = {
+    " não lidas": " sin leer",
+    "Abrir": "Abrir",
+    "Contas do WhatsApp": "Cuentas de WhatsApp",
+    "Download concluído": "Descarga completada",
+    "Falha no download": "Error en la descarga",
+    "Fechar": "Cerrar",
+    "Fechar aviso": "Cerrar aviso",
+    "Mostrar na pasta": "Mostrar en la carpeta",
+    "Não foi possível anexar os arquivos. Use o botão de anexo (+) e tente novamente.": "No se pudieron adjuntar los archivos. Usa el botón de adjuntar (+) e inténtalo de nuevo.",
+    "Não foi possível baixar o arquivo.": "No se pudo descargar el archivo.",
+    "Trocar conta do WhatsApp": "Cambiar de cuenta de WhatsApp",
+  };
+  function L(pt, en) {
+    if (window.__WR_LANG === "es") return Object.prototype.hasOwnProperty.call(ES, pt) ? ES[pt] : en;
+    return window.__WR_LANG === "en" ? en : pt;
+  }
 
   // 0a) Scrollbars (WebView2 / WebKitGTK only). WhatsApp Web's chat list and
   //     conversation panes have no scrollbar styling of their own, so the

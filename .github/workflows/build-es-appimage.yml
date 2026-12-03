@@ -1,0 +1,116 @@
+name: build-es-appimage
+
+# Fork personal de Alberto: compila el AppImage de Linux con el parche de
+# español de los scripts inyectados (selector de cuentas, ajustes y
+# desenfoque de privacidad).
+#
+# - push a la rama `es`        -> solo artefacto (Actions > Artifacts)
+# - tag `es-v*` (p. ej. es-v0.7.1) -> release con el AppImage (URL estable)
+#
+# El tag NO empieza por `v` a propósito: así no dispara el release.yml de
+# upstream, que valida que el tag sea exactamente v<versión> y fallaría.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [es]
+    tags: ["es-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: AppImage (Linux x86_64)
+    runs-on: ubuntu-22.04
+    env:
+      RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux deps
+        run: |
+          sudo apt update
+          sudo apt install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libdbus-1-dev libssl-dev libayatana-appindicator3-dev \
+            librsvg2-dev libhunspell-dev patchelf desktop-file-utils
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Los tests del proyecto cubren bridge.js y privacy.js; si el parche de
+      # español rompiera algo, aquí se ve antes de compilar.
+      - name: JS tests
+        run: |
+          node src-tauri/resources/bridge.test.mjs
+          node --test src-tauri/resources/privacy.test.mjs
+          node settings-ui/i18n.test.mjs
+
+      - name: Build AppImage
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ env.RELEASE_TAG }}
+          releaseName: ${{ env.RELEASE_TAG != '' && format('whatRust ES {0}', env.RELEASE_TAG) || '' }}
+          releaseBody: >-
+            Build del fork con las cadenas en español de los scripts inyectados
+            en WhatsApp Web (selector de cuentas, ajustes y desenfoque de
+            privacidad). El resto de la interfaz ya venía traducido en upstream.
+          releaseDraft: true
+          prerelease: true
+          args: --bundles appimage
+
+      # Issue #22 de upstream: el bundler copia el libwayland-client del runner
+      # y Mesa falla en distros nuevas (ventana en blanco, EGL_BAD_PARAMETER).
+      # Se quitan esas librerías y se reempaqueta el AppImage.
+      - name: Strip host-only libraries
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" \
+            "https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-$(uname -m).AppImage"
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          set -- src-tauri/target/release/bundle/appimage/*.AppImage
+          [ -f "$1" ] || { echo "no AppImage was built" >&2; exit 1; }
+          for img in "$@"; do
+            APPIMAGETOOL="$RUNNER_TEMP/appimagetool" scripts/strip-appimage-libs.sh "$img"
+            if [ -n "$RELEASE_TAG" ]; then
+              gh release upload "$RELEASE_TAG" "$img" --clobber
+            fi
+          done
+
+      - name: Checksums (con tag)
+        if: env.RELEASE_TAG != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd src-tauri/target/release/bundle/appimage
+          sha256sum *.AppImage > SHA256SUMS
+          gh release upload "$RELEASE_TAG" SHA256SUMS --clobber
+
+      - name: Upload artifact (sin tag)
+        if: env.RELEASE_TAG == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: whatrust-appimage-es
+          path: src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish release (con tag)
+        if: env.RELEASE_TAG != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit "$RELEASE_TAG" --draft=false --prerelease

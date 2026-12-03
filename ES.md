@@ -1,0 +1,71 @@
+# Fork ES de whatRust
+
+Parche de español para las cadenas que upstream deja en portugués: los scripts
+que whatRust inyecta dentro de WhatsApp Web. La interfaz de ajustes
+(`settings-ui/i18n.js`, 300/300 claves) y las cadenas nativas de Rust
+(`src-tauri/src/i18n.rs`, 138/138) ya venían traducidas en upstream.
+
+## Qué cambia
+
+- `src-tauri/resources/bridge.js`: tabla `ES` + `L()` con español (avisos de
+  descarga, "Contas do WhatsApp", "Trocar conta", etc.).
+- `src-tauri/resources/integration.js`: tabla `ES` + `L()` y tres cadenas que
+  estaban fijas en portugués fuera de `L()` (botón de cuentas, aria-label del
+  engranaje y del diálogo).
+- `src-tauri/resources/privacy.js`: tabla `ES` + `L()` para todo el panel de
+  desenfoque de privacidad.
+
+`L()` mantiene el comportamiento original: `pt-BR` sin cambios, `en` igual que
+antes, y ahora `es` usa la tabla nueva con fallback a inglés si falta una clave.
+
+## Compilar
+
+CI (recomendado, sin toolchain local):
+
+- push a la rama `es` -> artifact `whatrust-appimage-es` en Actions.
+- push del tag `es-v<versión>` (p. ej. `es-v0.7.1`) -> release con el AppImage
+  en `https://github.com/<usuario>/whatRust/releases`.
+
+Local (necesita Rust 1.90+, webkit2gtk-4.1, libayatana-appindicator, etc.):
+
+```bash
+cd src-tauri
+cargo tauri build --bundles appimage
+```
+
+## Publicar en tu fork
+
+```bash
+# una vez, tras crear el fork en github.com/karem505/whatRust/fork
+git remote add fork git@github.com:<usuario>/whatRust.git
+git push -u fork es
+
+# opcional: release con el AppImage ya compilado por CI
+git tag es-v0.7.1 && git push fork es-v0.7.1
+```
+
+## Actualizar desde upstream
+
+Este clon es **superficial** (depth 1). Para rebasar sobre otra versión, trae
+antes el historial:
+
+```bash
+git fetch --unshallow upstream
+git fetch upstream --tags
+git rebase vX.Y.Z        # o merge; los conflictos esperados son solo en los 3 JS
+# reaplicar/ajustar las tablas ES si upstream añade cadenas nuevas
+git push fork es
+git tag es-vX.Y.Z && git push fork es-vX.Y.Z
+```
+
+Las traducciones nuevas de upstream se conservan; solo hay que añadir a las
+tablas `ES` las claves portuguesas que aparezcan sin traducción. El test de
+cobertura del parche se puede repetir con el script usado para crearlo.
+
+## Nota sobre el actualizador
+
+El actualizador integrado de whatRust consulta el repo de upstream
+(`karem505/whatRust`), no este fork. Si se instala este build, las
+actualizaciones oficiales seguirían avisando pero no incluirían el parche ES:
+hay que reconstruir el fork con la versión nueva (o apuntar un script propio a
+las releases de este repo).
