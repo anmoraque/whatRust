@@ -1,6 +1,28 @@
 (function () {
   "use strict";
-  function L(pt, en, tr) { return window.__WR_LANG === "tr" && tr !== undefined ? tr : window.__WR_LANG === "en" ? en : pt; }
+  // Spanish strings for the scripts injected into WhatsApp Web. The
+  // settings UI and the native Rust strings are already translated in
+  // settings-ui/i18n.js and src-tauri/src/i18n.rs.
+  var ES = {
+    " conversas não lidas": " conversaciones sin leer",
+    " — Trocar conta": " — Cambiar de cuenta",
+    "Configurações do whatRust": "Ajustes de whatRust",
+    "Conta atual: ": "Cuenta actual: ",
+    "Conta: ": "Cuenta: ",
+    "Contas": "Cuentas",
+    "Contas do whatRust": "Cuentas de whatRust",
+    "Escolha uma conta": "Elige una cuenta",
+    "Fechar": "Cerrar",
+    "Gerenciar contas e configurações": "Gestionar cuentas y ajustes",
+    "Suas contas": "Tus cuentas",
+    "Trocar conta": "Cambiar de cuenta",
+    "Trocar conta do WhatsApp": "Cambiar de cuenta de WhatsApp",
+  };
+  function L(pt, en, tr) {
+    if (window.__WR_LANG === "es") return Object.prototype.hasOwnProperty.call(ES, pt) ? ES[pt] : en;
+    if (window.__WR_LANG === "tr" && tr !== undefined) return tr;
+    return window.__WR_LANG === "en" ? en : pt;
+  }
   if (!(window.__WHATRUST_WINDOWS__ || window.__WHATRUST_SINGLE__) || location.origin !== "https://web.whatsapp.com") return;
   var state = { accounts: [], current_id: "", native_notifications: false };
   var misses = 0, host, root, menu, gear, accountButton, accountName, accountBadge, status, lastReport = "", observer, scheduled, resizeObserver, resizeTarget, themeObserver;
