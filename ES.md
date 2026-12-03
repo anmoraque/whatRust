@@ -82,8 +82,12 @@ El workflow empaqueta ahora los plugins 1.20 del runner con
 Arch es mejor usar el stack nativo (WebKitGTK 2.54 + GStreamer 1.28 + ffmpeg),
 que además trae decoders H.264/AAC. Para eso existe
 `~/.local/bin/whatrust-systemize`, que el actualizador aplica tras extraer:
-borra del bundle toda librería cuyo SONAME ya esté en `/usr/lib` y elimina los
-plugins 1.20 y su hook.
+borra del bundle toda librería cuyo SONAME ya esté en `/usr/lib`, elimina los
+plugins 1.20 y su hook, y deja `usr/lib/gstreamer-1.0` como enlace a
+`/usr/lib/gstreamer-1.0`. El enlace es imprescindible: `AppRun.wrapped` fija
+`GST_PLUGIN_SYSTEM_PATH_1_0` a esa carpeta y el `:` final no añade la ruta del
+sistema; si no existe, la app se queda sin plugins y WebKit aborta al abrir un
+chat con audio o vídeo.
 
 Requisitos en el sistema: `webkit2gtk-4.1`, `gstreamer`, `gst-plugins-base`,
 `gst-plugins-good` y `gst-libav` (H.264/AAC). Rollback al bundle autocontenido:
