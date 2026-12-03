@@ -65,7 +65,7 @@ jobs:
             en WhatsApp Web (selector de cuentas, ajustes y desenfoque de
             privacidad). El resto de la interfaz ya venía traducido en upstream.
           releaseDraft: true
-          prerelease: true
+          prerelease: false
           args: --bundles appimage
 
       # Issue #22 de upstream: el bundler copia el libwayland-client del runner
@@ -113,4 +113,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: gh release edit "$RELEASE_TAG" --draft=false --prerelease
+        run: gh release edit "$RELEASE_TAG" --draft=false
