@@ -98,8 +98,11 @@ WHATRUST_BUNDLED=1 whatrust-update --force
 
 ## Actualización automática desde upstream
 
-`~/.local/bin/whatrust-fork-update` (timer de usuario `whatrust-fork-update.timer`,
-diario sobre las 03:30 con hasta 45 min de retardo) hace todo el ciclo:
+`~/.local/bin/whatrust-fork-update` hace todo el ciclo. Se lanza solo cuando
+ejecutas una actualización completa con `yay`: la función de fish
+`~/.config/fish/functions/yay.fish` envuelve `/usr/bin/yay` y, tras un `yay` o
+`yay -Syu` correcto, arranca `whatrust-fork-update.service` en segundo plano
+(`--no-block`, no bloquea la terminal). No hay timer diario.
 
 1. Consulta la última release **estable** de `karem505/whatRust`.
 2. Si la rama `es` ya la incluye, termina sin tocar nada.
